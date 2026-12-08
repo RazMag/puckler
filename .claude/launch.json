@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "puckler-playoff-mock",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:playoffs"],
+      "port": 3020
     }
   ]
 }

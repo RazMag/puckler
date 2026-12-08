@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "members": [
+    {
+      "id": "32de9fbd-588a-4c6c-a35c-70d8902d6f0c",
+      "name": "Alex",
+      "team": "MTL"
+    },
+    {
+      "id": "7f5b28e8-ab06-4bc7-ae34-b6c608ef2869",
+      "name": "Sam",
+      "team": "TOR"
+    },
+    {
+      "id": "71e89677-a374-4811-a536-702af01dc0b2",
+      "name": "Jordan",
+      "team": "NYR"
+    },
+    {
+      "id": "90f9c4a4-d730-4cc6-a924-4aebf2bc2724",
+      "name": "Riley",
+      "team": "EDM"
+    },
+    {
+      "id": "eabefccd-8279-4843-af8d-16154ca648a3",
+      "name": "Casey",
+      "team": "BOS"
+    },
+    {
+      "id": "3009e53f-62ac-4e19-bfa4-a8120ab961a1",
+      "name": "Morgan",
+      "team": "MIN"
+    },
+    {
+      "id": "779bb071-f461-438a-99e9-b193f39e7a5d",
+      "name": "Taylor",
+      "team": "PIT"
+    },
+    {
+      "id": "5c11338b-0a3d-4ddd-872d-1e3b5ee7995f",
+      "name": "Jamie",
+      "team": "WSH"
+    }
+  ]
+}
