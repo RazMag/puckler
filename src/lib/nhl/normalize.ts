@@ -23,9 +23,16 @@ const NHL_SITE = "https://www.nhl.com";
 type RawStanding = StandingsResponse["standings"][number];
 type RawGame = ClubScheduleResponse["games"][number];
 
+/**
+ * The NHL's own streak, which splits regulation losses (L) from OT losses (OT).
+ * We count both as losses; the full losing run comes from the club schedule
+ * (`streakIn`), so this is only the fallback.
+ */
 function streakOf(raw: RawStanding): TeamStanding["streak"] {
   const { streakCode: code, streakCount: count } = raw;
-  if ((code === "W" || code === "L" || code === "OT") && count) return { code, count };
+  if (!count) return null;
+  if (code === "W") return { code, count };
+  if (code === "L" || code === "OT") return { code: "L", count };
   return null;
 }
 

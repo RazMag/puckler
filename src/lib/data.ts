@@ -1,7 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { readCrew } from "@/lib/crew/store";
-import { recentFinals } from "@/lib/domain/faceoffs";
+import { recentFinals, streakIn } from "@/lib/domain/faceoffs";
 import { RECENT_GAMES, type TeamPlayers } from "@/lib/domain/players";
 import { getInjuries } from "@/lib/espn/api";
 import { getDownloads } from "@/lib/jellyfin/api";
@@ -16,7 +16,7 @@ import {
   getTeamSchedule,
   getTeamStats,
 } from "@/lib/nhl/api";
-import type { Standings } from "@/lib/nhl/types";
+import type { Game, Standings } from "@/lib/nhl/types";
 import { readShield } from "@/lib/spoilers/session";
 import { applyShield, openingNight, rewindStats, standingsThrough, type Shield } from "@/lib/spoilers/shield";
 
@@ -28,8 +28,28 @@ import { applyShield, openingNight, rewindStats, standingsThrough, type Shield }
 export async function loadBoard() {
   await connection();
   const shield = await readShield();
-  const [crew, { standings, through }] = await Promise.all([readCrew(), shieldedStandings(shield)]);
-  return { crew, standings, through };
+  const [{ crew, schedules }, { standings, through }] = await Promise.all([
+    readCrew().then(async (crew) => ({ crew, schedules: await crewSchedules(crew.map((m) => m.team)) })),
+    shieldedStandings(shield),
+  ]);
+  // The NHL ends a losing streak at an OT loss; ours keeps it going, so crew teams' streaks come from their games.
+  const teams = standings.teams.map((team) => {
+    const games = schedules.get(team.abbrev);
+    return games
+      ? { ...team, streak: streakIn(applyShield(games, shield), team.abbrev, through) ?? team.streak }
+      : team;
+  });
+  return { crew, standings: { ...standings, teams }, through };
+}
+
+/** Club schedules for the streaks; without them the board falls back to the NHL's own streaks. */
+async function crewSchedules(teams: readonly string[]): Promise<Map<string, Game[]>> {
+  try {
+    return await getSchedules(teams);
+  } catch (error) {
+    console.error(error);
+    return new Map();
+  }
 }
 
 /**

@@ -31,7 +31,7 @@ export const GLOSSARY = {
   l10: { title: "Last 10 games", text: "Record over the most recent ten games (W-L-OT): who's hot right now." },
   streak: {
     title: "Streak",
-    text: "Current run of results: W3 means three wins in a row, L2 two regulation losses, OT1 an overtime loss.",
+    text: "Current run of results: W3 means three wins in a row, L2 two losses in a row. An overtime or shootout loss is still a loss and keeps a losing streak going.",
   },
   hot: { title: "Hot streak", text: "Three or more wins in a row. The goal light is on." },
   pace: {
