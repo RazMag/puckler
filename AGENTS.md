@@ -23,3 +23,11 @@ Changes to docs, CI, tests or dev tooling alone don't need a bump.
 - One bump per branch, sized by its biggest change. If `main` reached that version or higher while the branch was open, bump again from `main`'s version.
 - Run `npm version <x.y.z> --no-git-tag-version` so `package.json` and `package-lock.json` change together.
 - Commit the bump on its own as `chore: bump version to <x.y.z>`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
