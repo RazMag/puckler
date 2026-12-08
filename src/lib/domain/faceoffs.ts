@@ -1,5 +1,5 @@
 import type { CrewMember } from "@/lib/crew/types";
-import type { Game } from "@/lib/nhl/types";
+import type { Game, TeamStanding } from "@/lib/nhl/types";
 
 export const PRESEASON = 1;
 export const REGULAR_SEASON = 2;
@@ -226,4 +226,29 @@ export function recordIn(games: readonly Game[], abbrev: string): TeamRecord {
     else if (result === "OTL") record.otLosses++;
   }
   return record;
+}
+
+/**
+ * `abbrev`'s current run of regular-season results in `games`, up to and
+ * including the Eastern day `through` when given. Any loss extends a losing
+ * streak, in regulation, OT or a shootout. Taped finals have no result and are
+ * skipped.
+ */
+export function streakIn(
+  games: readonly Game[],
+  abbrev: string,
+  through: string | null = null,
+): TeamStanding["streak"] {
+  const results = games
+    .filter((g) => g.gameType === REGULAR_SEASON && (through === null || g.gameDate <= through))
+    .toSorted((a, b) => Date.parse(b.startTimeUTC) - Date.parse(a.startTimeUTC))
+    .flatMap((g) => {
+      if (g.away.abbrev !== abbrev && g.home.abbrev !== abbrev) return [];
+      const result = resultFor(g, abbrev);
+      return result === null ? [] : ([result === "W" ? "W" : "L"] as const);
+    });
+  const code = results[0];
+  if (!code) return null;
+  const end = results.findIndex((r) => r !== code);
+  return { code, count: end === -1 ? results.length : end };
 }

@@ -10,6 +10,7 @@ import { POINTS_PER_WIN, SEASON_GAMES, TEAM_COUNT } from "@/lib/nhl/league";
 export const metadata: Metadata = { title: "Rules" };
 
 const SECTIONS = [
+  { id: "league", label: "Our league" },
   { id: "rink", label: "The rink" },
   { id: "game", label: "The game" },
   { id: "standings", label: "Standings" },
@@ -37,6 +38,7 @@ export default function RulesPage() {
         ))}
       </nav>
 
+      <OurLeague />
       <RinkGuide />
       <TheGame />
       <Standings />
@@ -74,6 +76,47 @@ function Card({ title, children, className = "" }: { title: string; children: Re
       <h3 className="mb-2 font-display text-lg leading-tight">{title}</h3>
       <div className="space-y-2 leading-snug text-ink/90">{children}</div>
     </article>
+  );
+}
+
+/* ── Our league ───────────────────────────────────────────────────────── */
+
+const LEAGUE_RULES = [
+  {
+    title: "Go deepest",
+    text: "Whoever's team goes furthest in the playoffs wins. Lifting the Cup beats losing the Final, which beats a conference-final exit, and so on down. Making the playoffs at all beats missing them.",
+  },
+  {
+    title: "Points break ties",
+    text: "Two picks knocked out in the same round? The one with more regular-season points finishes higher.",
+  },
+  {
+    title: "Nobody in?",
+    text: "If none of our teams make the playoffs, it comes down to regular-season points alone. Most points wins.",
+  },
+] as const;
+
+function OurLeague() {
+  return (
+    <Section id="league" title="Our League">
+      <p className="mb-4 text-ink-soft">
+        Our rules, not the NHL&apos;s: everyone picks a team, and this is how we crown a winner at the end of the
+        season.
+      </p>
+      <ol className="grid gap-4 md:grid-cols-3">
+        {LEAGUE_RULES.map((rule, i) => (
+          <li key={rule.title} className="flex gap-3 rounded-sm bg-white/80 p-4 shadow-md ring-1 ring-black/5">
+            <Puck size="sm" className="text-base!" glow={i === 0}>
+              {i + 1}
+            </Puck>
+            <div>
+              <h3 className="mb-1 font-display text-lg leading-tight">{rule.title}</h3>
+              <p className="leading-snug text-ink/90">{rule.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Section>
   );
 }
 

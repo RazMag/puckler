@@ -23,7 +23,8 @@ export type TeamStanding = {
   goalsFor: number;
   goalsAgainst: number;
   goalDiff: number;
-  streak: { code: "W" | "L" | "OT"; count: number } | null;
+  /** Any loss, OT and shootout included, counts toward an L streak. */
+  streak: { code: "W" | "L"; count: number } | null;
   last10: { wins: number; losses: number; otLosses: number };
   /** x/y/z/p clinched, e eliminated. Only appears late in the season. */
   clinch: string | null;

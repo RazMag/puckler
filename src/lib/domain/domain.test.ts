@@ -9,7 +9,7 @@ import type { Game } from "@/lib/nhl/types";
 import { SEASON_GAMES } from "@/lib/nhl/league";
 import { initials, rankCrew, shorthand } from "./crew-standings";
 import { conferenceTables, playoffStatus } from "./division";
-import { benchReports, onDeck, played, recordIn, resultFor, rivalries, seriesText } from "./faceoffs";
+import { benchReports, onDeck, played, recordIn, resultFor, rivalries, seriesText, streakIn } from "./faceoffs";
 import { compactHighlights, highlightsFor } from "@/lib/nhl/highlights";
 
 const { teams } = normalizeStandings(standingsResponseSchema.parse(standingsJson));
@@ -276,6 +276,21 @@ describe("played", () => {
       taped: 1,
     });
     expect(recordIn([win(a!)], "BOS")).toEqual({ wins: 0, losses: 0, otLosses: 0, taped: 0 });
+  });
+
+  it("keeps a losing streak going through OT and shootout losses", () => {
+    const [a, b, c, d, e] = schedules.get("TOR")!.filter((g) => g.gameType === 2);
+    const side = (g: Game) => (g.home.abbrev === "TOR" ? "home" : "away");
+    const win = (g: Game) => (side(g) === "home" ? final(g, 1, 3) : final(g, 3, 1));
+    const otLoss = (g: Game, how = "OT") => (side(g) === "home" ? final(g, 3, 2, how) : final(g, 2, 3, how));
+    const loss = (g: Game) => (side(g) === "home" ? final(g, 5, 0) : final(g, 0, 5));
+    const taped: Game = { ...e!, phase: "final", hidden: true };
+
+    expect(streakIn([win(a!), loss(b!), otLoss(c!), otLoss(d!, "SO"), taped], "TOR")).toEqual({ code: "L", count: 3 });
+    expect(streakIn([loss(a!), otLoss(b!), win(c!), win(d!)], "TOR")).toEqual({ code: "W", count: 2 });
+    // Standings through an earlier day only see the games up to it.
+    expect(streakIn([win(a!), loss(b!), win(c!)], "TOR", b!.gameDate)).toEqual({ code: "L", count: 1 });
+    expect(streakIn([], "TOR")).toBeNull();
   });
 });
 
