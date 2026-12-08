@@ -11,6 +11,7 @@ import type { CrewMember } from "@/lib/crew/types";
 import { loadUpcoming } from "@/lib/data";
 import { shorthand } from "@/lib/domain/crew-standings";
 import { onDeck, played, seriesParts, type Deck, type DeckGame, type Rivalry } from "@/lib/domain/faceoffs";
+import { PLAYOFFS } from "@/lib/domain/playoffs";
 import { fullGameOf, watchHighlights } from "@/lib/nhl/highlights";
 import { inkOn, teamMeta } from "@/lib/nhl/teams";
 import type { Game, GameSide } from "@/lib/nhl/types";
@@ -38,8 +39,26 @@ export function deckRange(param: string | string[] | undefined): DeckRange {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The crew's next games as one arena schedule board, crew faceoffs lit up in red. */
-export async function OnDeck({ crew, range }: { crew: readonly CrewMember[]; range: DeckRange }) {
-  const { schedules, now } = await loadUpcoming(crew.map((m) => m.team));
+export async function OnDeck({
+  crew,
+  range,
+  playoffGames,
+}: {
+  crew: readonly CrewMember[];
+  range: DeckRange;
+  /** In the playoffs, the only playoff games to list: later rounds can give away a taped result. */
+  playoffGames?: ReadonlySet<number>;
+}) {
+  const loaded = await loadUpcoming(crew.map((m) => m.team));
+  const { now } = loaded;
+  const schedules = playoffGames
+    ? new Map(
+        [...loaded.schedules].map(([team, games]) => [
+          team,
+          games.filter((g) => g.gameType !== PLAYOFFS || playoffGames.has(g.id)),
+        ]),
+      )
+    : loaded.schedules;
   const deck = onDeck(
     crew,
     schedules,
@@ -51,7 +70,13 @@ export async function OnDeck({ crew, range }: { crew: readonly CrewMember[]; ran
     <DeckBoard
       deck={deck}
       latest={latest}
-      empty={deck.left > 0 ? `NO CREW GAMES IN THE NEXT ${range.days} DAYS` : undefined}
+      empty={
+        deck.left > 0
+          ? `NO CREW GAMES IN THE NEXT ${range.days} DAYS`
+          : playoffGames
+            ? "NO CREW GAMES ON THE SCHEDULE YET"
+            : undefined
+      }
     >
       {deck.left > 0 && (
         <div className="-mx-3 mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t-2 border-led/30 px-3 pt-2 pb-1.5 text-[11px] font-bold tracking-[0.2em] text-white/45 uppercase sm:-mx-5 sm:px-5">
