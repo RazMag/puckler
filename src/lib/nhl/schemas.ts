@@ -44,6 +44,11 @@ export const standingsResponseSchema = z.object({
   standings: z.array(standingSchema),
 });
 
+/** Every season's standings window; `standingsEnd` is the last day with standings. */
+export const standingsSeasonResponseSchema = z.object({
+  seasons: z.array(z.object({ id: z.number(), standingsEnd: z.string() })),
+});
+
 const scheduleTeamSchema = z.object({
   abbrev: z.string(),
   commonName: localized.optional(),

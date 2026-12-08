@@ -16,15 +16,32 @@ import {
   leagueScheduleResponseSchema,
   rosterResponseSchema,
   standingsResponseSchema,
+  standingsSeasonResponseSchema,
 } from "./schemas";
 import type { BoxScore, Game, LeagueGame, RosterPlayer, Standings, TeamStats } from "./types";
 
-/** League standings, refreshed about once a minute. */
+/**
+ * League standings, refreshed about once a minute. Once the regular season is
+ * over (the playoffs, the summer) the NHL has no standings for today, so these
+ * are its final ones.
+ */
 export async function getStandings(): Promise<Standings> {
   "use cache";
   cacheLife("minutes");
   cacheTag("nhl:standings");
-  return normalizeStandings(await nhlFetch("/standings/now", standingsResponseSchema));
+  const now = normalizeStandings(await nhlFetch("/standings/now", standingsResponseSchema));
+  if (now.teams.length > 0) return now;
+  const end = await getStandingsEnd();
+  return end ? getStandingsOn(end) : now;
+}
+
+/** The last day of the latest season with standings: today during the regular season, its final day after. */
+async function getStandingsEnd(): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("nhl:standings-season");
+  const { seasons } = await nhlFetch("/standings-season", standingsSeasonResponseSchema);
+  return seasons.toSorted((a, b) => a.id - b.id).at(-1)?.standingsEnd ?? null;
 }
 
 /**
