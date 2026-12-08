@@ -42,22 +42,34 @@ export async function SeasonCalendar({ searchParams }: { searchParams: PageProps
   const view = VIEWS.find((v) => v.key === params.when) ?? VIEWS[0];
   const team = crew.find((m) => m.team === params.team)?.team ?? null;
   const faceoffsOnly = params.faceoffs === "1";
-  const games = [
-    ...(view.key === "ahead" ? [] : played(crew, schedules)),
-    ...(view.key === "played" ? [] : onDeck(crew, schedules, { count: Infinity }).games),
-  ];
-  const shown = games.filter((d) => (!team || plays(d, team)) && (!faceoffsOnly || d.faceoff));
+  const past = played(crew, schedules);
+  const ahead = onDeck(crew, schedules, { count: Infinity }).games;
+  const games = view.key === "ahead" ? ahead : view.key === "played" ? past : [...past, ...ahead];
+  const keep = (d: DeckGame) => (!team || plays(d, team)) && (!faceoffsOnly || d.faceoff);
+  const shown = games.filter(keep);
 
   // Days follow the NHL's Eastern-time calendar, the one `gameDate` is filed under.
   const today = easternDate(now);
   const thisWeek = addDays(today, -weekday(today));
+  const weekEnd = addDays(thisWeek, 6);
   // Weeks that are already over drop off the top of what's ahead; weeks still to come drop off what's played.
   const span = {
     from: view.key === "ahead" ? thisWeek : null,
-    to: view.key === "played" ? addDays(thisWeek, 6) : null,
+    to: view.key === "played" ? weekEnd : null,
   };
+  // The rest of this week still hangs on the wall, so the other side's games fill it in: this week's results on
+  // the schedule ahead, the coming days on what's been played. They only fill cells; counts and records skip them.
+  const fill =
+    view.key === "ahead"
+      ? past.filter((d) => d.game.gameDate >= thisWeek)
+      : view.key === "played"
+        ? ahead.filter((d) => d.game.gameDate <= weekEnd)
+        : [];
   const byDay = new Map<string, DeckGame[]>();
-  for (const entry of shown) byDay.set(entry.game.gameDate, [...(byDay.get(entry.game.gameDate) ?? []), entry]);
+  for (const entry of [...shown, ...fill.filter(keep)]) {
+    byDay.set(entry.game.gameDate, [...(byDay.get(entry.game.gameDate) ?? []), entry]);
+  }
+  for (const entries of byDay.values()) entries.sort((a, b) => a.game.startTimeUTC.localeCompare(b.game.startTimeUTC));
   const months = [...new Set(games.map((d) => d.game.gameDate.slice(0, 7)))].map((month) => ({
     month,
     games: shown.filter((d) => d.game.gameDate.startsWith(month)),
