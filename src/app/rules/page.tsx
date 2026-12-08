@@ -88,7 +88,7 @@ const LEAGUE_RULES = [
   },
   {
     title: "Points break ties",
-    text: "Two picks knocked out in the same round? The one with more regular-season points finishes higher.",
+    text: "Two picks knocked out in the same round? The one with more points finishes higher, counting the regular season and the playoffs together: 2 for a win, 1 for an overtime or shootout loss.",
   },
   {
     title: "Nobody in?",
