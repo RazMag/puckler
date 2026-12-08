@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { readCrew } from "@/lib/crew/store";
 import { recentFinals, streakIn } from "@/lib/domain/faceoffs";
+import { playoffsStarted } from "@/lib/domain/playoffs";
 import { RECENT_GAMES, type TeamPlayers } from "@/lib/domain/players";
 import { getInjuries } from "@/lib/espn/api";
 import { getDownloads } from "@/lib/jellyfin/api";
@@ -16,9 +17,16 @@ import {
   getTeamSchedule,
   getTeamStats,
 } from "@/lib/nhl/api";
-import type { Game, Standings } from "@/lib/nhl/types";
+import type { Game, LeagueGame, Standings } from "@/lib/nhl/types";
 import { readShield } from "@/lib/spoilers/session";
-import { applyShield, openingNight, rewindStats, standingsThrough, type Shield } from "@/lib/spoilers/shield";
+import {
+  applyShield,
+  easternDate,
+  openingNight,
+  rewindStats,
+  standingsThrough,
+  type Shield,
+} from "@/lib/spoilers/shield";
 
 /**
  * Crew picks change whenever someone edits them, so every view reads them at
@@ -28,18 +36,22 @@ import { applyShield, openingNight, rewindStats, standingsThrough, type Shield }
 export async function loadBoard() {
   await connection();
   const shield = await readShield();
-  const [{ crew, schedules }, { standings, through }] = await Promise.all([
+  // The week from yesterday reaches today, so it holds every game the shield can cover.
+  const week = getLeagueWeek(shield.since);
+  const [{ crew, schedules }, { standings, through }, league] = await Promise.all([
     readCrew().then(async (crew) => ({ crew, schedules: await crewSchedules(crew.map((m) => m.team)) })),
-    shieldedStandings(shield),
+    week.then((league) => shieldedStandings(shield, league)),
+    week,
   ]);
   // The NHL ends a losing streak at an OT loss; ours keeps it going, so crew teams' streaks come from their games.
+  const shielded = new Map([...schedules].map(([team, games]) => [team, applyShield(games, shield)]));
   const teams = standings.teams.map((team) => {
-    const games = schedules.get(team.abbrev);
-    return games
-      ? { ...team, streak: streakIn(applyShield(games, shield), team.abbrev, through) ?? team.streak }
-      : team;
+    const games = shielded.get(team.abbrev);
+    return games ? { ...team, streak: streakIn(games, team.abbrev, through) ?? team.streak } : team;
   });
-  return { crew, standings: { ...standings, teams }, through };
+  // Playoff mode from the day of the first playoff game, whether or not a crew team is in it.
+  const playoffs = playoffsStarted([...league, ...[...schedules.values()].flat()], easternDate(new Date()));
+  return { crew, standings: { ...standings, teams }, through, schedules: shielded, playoffs };
 }
 
 /** Club schedules for the streaks; without them the board falls back to the NHL's own streaks. */
@@ -56,9 +68,11 @@ async function crewSchedules(teams: readonly string[]): Promise<Map<string, Game
  * Live standings, or the standings at the end of the last day with nothing
  * hidden (`through`) while the shield is covering any game in the league.
  */
-async function shieldedStandings(shield: Shield): Promise<{ standings: Standings; through: string | null }> {
-  // The week from yesterday reaches today, so it holds every game the shield can cover.
-  const through = standingsThrough(await getLeagueWeek(shield.since), shield);
+async function shieldedStandings(
+  shield: Shield,
+  league: readonly LeagueGame[],
+): Promise<{ standings: Standings; through: string | null }> {
+  const through = standingsThrough(league, shield);
   if (through === null) return { standings: await getStandings(), through };
 
   const past = await getStandingsOn(through);

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # crew picks (local dev)
 /data
+
+# playoff mock: the crew it runs with (seeded from mocks/playoffs/crew.json)
+/mocks/playoffs/data

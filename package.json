@@ -1,9 +1,10 @@
 {
   "name": "puckler",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:playoffs": "node scripts/dev-playoffs.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

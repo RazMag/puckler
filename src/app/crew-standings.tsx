@@ -4,7 +4,8 @@ import { Jersey } from "@/components/Jersey";
 import { LocalTime } from "@/components/LocalTime";
 import { PlayoffBadge } from "@/components/PlayoffBadge";
 import { Puck } from "@/components/Puck";
-import { SectionHeading } from "@/components/Scoreboard";
+import Link from "next/link";
+import { Jumbotron, SectionHeading } from "@/components/Scoreboard";
 import { StandingsShieldNote } from "@/components/ShieldNote";
 import { BoardSkeleton } from "@/components/Skeletons";
 import { StickBar } from "@/components/StickBar";
@@ -12,10 +13,12 @@ import { TeamLogo } from "@/components/TeamLogo";
 import { Term } from "@/components/Term";
 import { loadBoard } from "@/lib/data";
 import { rankCrew, type CrewRow } from "@/lib/domain/crew-standings";
+import { playoffRuns } from "@/lib/domain/playoffs";
 import { dayLabel, ordinal, pct, signed } from "@/lib/format";
 import type { GlossaryKey } from "@/lib/glossary";
 import type { TeamStanding } from "@/lib/nhl/types";
 import { DeckRangeSwitch, deckRange, OnDeck } from "./on-deck";
+import { PlayoffStandings } from "./playoff-standings";
 
 const HOT_STREAK = 3;
 
@@ -32,15 +35,31 @@ function record(team: TeamStanding): string {
 }
 
 export async function CrewStandings({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  const [{ crew, standings, through }, params] = await Promise.all([loadBoard(), searchParams]);
+  const [{ crew, standings, through, schedules, playoffs }, params] = await Promise.all([loadBoard(), searchParams]);
   const range = deckRange(params.deck);
   if (crew.length === 0) return <EmptyCrew />;
+
+  if (playoffs && params.view !== "season") {
+    return <PlayoffStandings runs={playoffRuns(crew, standings.teams, schedules)} range={range} />;
+  }
 
   const rows = rankCrew(crew, standings.teams);
   const maxPoints = Math.max(1, ...rows.map((r) => r.team.points));
 
   return (
     <>
+      <Jumbotron kicker="▶ The crew race" title="Crew Standings">
+        Every pick, ranked by its team&apos;s place in the NHL. A win is worth 2 points, an overtime or shootout loss
+        still earns 1, a regulation loss gets nothing.
+        {playoffs && (
+          <>
+            {" "}
+            <Link href="/" className="font-bold text-led underline">
+              ← Back to the playoff race
+            </Link>
+          </>
+        )}
+      </Jumbotron>
       {through && <StandingsShieldNote through={through} />}
       <Podium rows={rows.slice(0, 3)} />
 
