@@ -13,7 +13,7 @@ const HELP = {
 const MAX_DELAY = 2 ** 31 - 1;
 
 /**
- * The header switch: off keeps last night's results taped over, on means "I'm caught up".
+ * The docked switch: off keeps last night's results taped over, on means "I'm caught up".
  * The layout it sits in isn't refetched on navigation, so once `offAt` passes it
  * refreshes itself rather than reading on above newly taped-over games.
  */
@@ -60,12 +60,16 @@ export function SpoilerSwitch({
       title={shown ? HELP.on : HELP.off}
       disabled={disabled}
       onClick={toggle}
-      className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-sm py-1 outline-offset-4 focus-visible:outline-2 focus-visible:outline-kickplate disabled:cursor-wait"
+      className={`group relative flex cursor-pointer items-center gap-2.5 rounded-full border-[3px] border-black bg-boards py-1.5 pr-2.5 pl-3 text-white outline-offset-4 transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-kickplate active:translate-x-[2px] active:translate-y-[2px] disabled:cursor-wait disabled:hover:translate-y-0 ${
+        shown
+          ? "shadow-[inset_0_0_0_2px_var(--color-red-line),4px_4px_0_0_#000,0_0_28px_-2px_rgb(255_38_38/0.55)] active:shadow-[inset_0_0_0_2px_var(--color-red-line),2px_2px_0_0_#000,0_0_28px_-2px_rgb(255_38_38/0.55)]"
+          : "shadow-[inset_0_0_0_2px_var(--color-kickplate),4px_4px_0_0_#000,0_14px_30px_-10px_rgb(0_0_0/0.6)] active:shadow-[inset_0_0_0_2px_var(--color-kickplate),2px_2px_0_0_#000,0_14px_30px_-10px_rgb(0_0_0/0.6)]"
+      }`}
     >
       <GoalLight lit={shown} />
       <span
-        className={`text-[13px] font-bold tracking-wider uppercase transition-colors sm:text-sm ${
-          shown ? "text-white" : "text-white/75 group-hover:text-white"
+        className={`text-sm font-bold tracking-wider uppercase transition-colors ${
+          shown ? "text-white" : "text-white/80 group-hover:text-white"
         }`}
       >
         Spoilers
