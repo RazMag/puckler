@@ -37,21 +37,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 PUCK<span className="text-red-line">LER</span>
               </span>
             </Link>
-            {/* Next to the logo on a phone, after the nav from sm up. */}
-            <div className="ml-auto sm:order-last sm:ml-0">
-              <Suspense fallback={<SpoilerSwitch on={false} disabled />}>
-                <SpoilerControl />
-              </Suspense>
-            </div>
             <NavLinks />
           </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16">{children}</main>
 
+        {/* Docked in the corner so the shield is one tap away however far down the page you are. */}
+        <aside
+          aria-label="Spoiler shield"
+          className="fixed right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sm:right-6 sm:bottom-6"
+        >
+          <Suspense fallback={<SpoilerSwitch on={false} disabled />}>
+            <SpoilerControl />
+          </Suspense>
+        </aside>
+
         <footer className="bg-boards text-white/60">
           <div className="red-line" />
-          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-sm">
+          {/* Room at the bottom so the docked spoiler switch never sits on the footer text. */}
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 pt-4 pb-20 text-sm">
             <span>Data: NHL public API, injuries from ESPN · refreshed every minute or so</span>
             <span className="font-led text-lg text-led">KEEP YOUR STICK ON THE ICE</span>
           </div>
